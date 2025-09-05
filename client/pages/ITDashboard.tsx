@@ -349,7 +349,7 @@ export default function ITDashboard() {
               <SheetTrigger asChild>
                 <Button className="bg-blue-500 hover:bg-blue-600 text-white">Add IT Data</Button>
               </SheetTrigger>
-              <SheetContent side="right" className="bg-slate-900 border-slate-700 text-white w-screen max-w-none h-screen overflow-y-auto">
+              <SheetContent side="top" className="bg-slate-900 border-slate-700 text-white inset-0 w-full h-full overflow-y-auto">
                 <SheetHeader>
                   <SheetTitle className="text-white">Create IT Record</SheetTitle>
                 </SheetHeader>
