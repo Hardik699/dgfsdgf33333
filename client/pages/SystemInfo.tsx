@@ -107,7 +107,6 @@ export default function SystemInfo() {
     setAssetCount(assets.length);
   }, []);
 
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-deep-900 via-blue-deep-800 to-slate-900">
       <AppNav />

@@ -2070,20 +2070,20 @@ Generated on: ${new Date().toLocaleString()}
                       </div>
                     </div>
 
-                  <div className="flex justify-end pt-6">
-                    <Button
-                      type="submit"
-                      disabled={isLoading}
-                      className="bg-blue-500 hover:bg-blue-600 text-white px-8"
-                    >
-                      {isLoading ? "Adding Employee..." : "Add Employee"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
+                    <div className="flex justify-end pt-6">
+                      <Button
+                        type="submit"
+                        disabled={isLoading}
+                        className="bg-blue-500 hover:bg-blue-600 text-white px-8"
+                      >
+                        {isLoading ? "Adding Employee..." : "Add Employee"}
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
 
           {/* Employee Details Tab */}
           <TabsContent value="employee-details" className="space-y-6">
