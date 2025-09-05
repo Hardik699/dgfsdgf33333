@@ -439,9 +439,18 @@ export default function ITPage() {
               Create and store system credentials
             </p>
           </div>
-          <Badge variant="secondary" className="bg-slate-700 text-slate-300">
-            Role: {userRole || "guest"}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={() => (window.location.href = "/it-dashboard")}
+              className="bg-blue-500 hover:bg-blue-600 text-white"
+            >
+              IT Dashboard <ServerCog className="h-4 w-4 ml-2" />
+            </Button>
+            <Badge variant="secondary" className="bg-slate-700 text-slate-300">
+              Role: {userRole || "guest"}
+            </Badge>
+          </div>
         </header>
 
         {isPreFilled && (
