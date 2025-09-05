@@ -35,6 +35,7 @@ import {
   Database,
   RefreshCw,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -312,6 +313,48 @@ export default function MasterAdmin() {
     }
   };
 
+  const clearEmployeesAndITDemo = () => {
+    try {
+      // Remove HR employees, departments, IT accounts, and pending IT notifications
+      [
+        "hrEmployees",
+        "departments",
+        "itAccounts",
+        "pendingITNotifications",
+      ].forEach((k) => localStorage.removeItem(k));
+
+      // Remove demo assets from systemAssets (demo IDs like WX-*-001/002 or known demo companies)
+      const raw = localStorage.getItem("systemAssets");
+      if (raw) {
+        const assets = JSON.parse(raw || "[]");
+        const isDemo = (a: any) => {
+          const id = String(a?.id || "");
+          const demoId = /^WX\-(M|K|MB|R|PS|H|C|MN|V)\-(001|002)$/.test(id);
+          const demoCompany = ["Tech Solutions Inc", "Business Corp"].includes(
+            String(a?.companyName || ""),
+          );
+          return demoId || demoCompany;
+        };
+        const filtered = assets.filter((a: any) => !isDemo(a));
+        if (filtered.length) {
+          localStorage.setItem("systemAssets", JSON.stringify(filtered));
+        } else {
+          localStorage.removeItem("systemAssets");
+        }
+      }
+
+      // Also clear any generated attendance/leave tied to employees
+      ["attendanceRecords", "leaveRequests"].forEach((k) =>
+        localStorage.removeItem(k),
+      );
+
+      loadAllData();
+      alert("Employees and IT demo data cleared");
+    } catch (e) {
+      alert("Failed to clear data");
+    }
+  };
+
   const exportExcel = () => {
     try {
       const wb = XLSX.utils.book_new();
@@ -458,6 +501,14 @@ export default function MasterAdmin() {
             >
               <Database className="h-4 w-4" />
               Refresh Data
+            </Button>
+            <Button
+              onClick={clearEmployeesAndITDemo}
+              variant="destructive"
+              className="flex items-center gap-2"
+            >
+              <Trash2 className="h-4 w-4" />
+              Clear Employees & IT Demo
             </Button>
           </div>
         </header>
