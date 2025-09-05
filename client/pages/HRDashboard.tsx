@@ -71,6 +71,7 @@ import {
   Save,
   X,
   Eye,
+  ServerCog,
 } from "lucide-react";
 import AppNav from "@/components/Navigation";
 
