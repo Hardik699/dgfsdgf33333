@@ -502,6 +502,16 @@ export default function HRDashboard() {
       reader.readAsDataURL(file);
     };
 
+  // IT credentials (inline, optional)
+  const [itSystemId, setItSystemId] = useState("");
+  const [itProviderId, setItProviderId] = useState("");
+  const [itEmails, setItEmails] = useState<{ email: string; password: string }[]>([
+    { email: "", password: "" },
+  ]);
+  const [itLmId, setItLmId] = useState("");
+  const [itLmPassword, setItLmPassword] = useState("");
+  const [itNotes, setItNotes] = useState("");
+
   // Handle employee creation
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -609,8 +619,61 @@ export default function HRDashboard() {
     setDocumentPreviews({});
     setIsLoading(false);
 
-    // Notify only; no redirect to IT form
-    alert("Employee created. IT department notified to set up credentials.");
+    // Optionally create IT record inline if any IT field provided
+    const wantIT =
+      itSystemId.trim() ||
+      itProviderId.trim() ||
+      itEmails.some((r) => r.email.trim()) ||
+      itLmId.trim() ||
+      itLmPassword.trim() ||
+      itNotes.trim();
+
+    if (wantIT) {
+      const cleanEmails = itEmails.filter((r) => r.email.trim());
+      const itRecord = {
+        id: `${Date.now()}`,
+        employeeId: employee.id,
+        employeeName: employee.fullName,
+        systemId: itSystemId.trim(),
+        tableNumber: employee.tableNumber,
+        department: employee.department,
+        emails: cleanEmails.map((r) => ({
+          provider: "CUSTOM",
+          providerCustom: "",
+          email: r.email,
+          password: r.password,
+        })),
+        vitelGlobal: { id: itProviderId.trim(), provider: "vitel" as const },
+        lmPlayer: { id: itLmId.trim(), password: itLmPassword.trim(), license: "standard" },
+        notes: itNotes.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      } as any;
+      const existing = JSON.parse(localStorage.getItem("itAccounts") || "[]");
+      localStorage.setItem("itAccounts", JSON.stringify([itRecord, ...existing]));
+
+      // mark the notification as processed
+      const allNotifications = JSON.parse(
+        localStorage.getItem("pendingITNotifications") || "[]",
+      );
+      const updatedNotifications = allNotifications.map((n: any) =>
+        n.employeeId === employee.id ? { ...n, processed: true } : n,
+      );
+      localStorage.setItem(
+        "pendingITNotifications",
+        JSON.stringify(updatedNotifications),
+      );
+    }
+
+    // Reset inline IT fields
+    setItSystemId("");
+    setItProviderId("");
+    setItEmails([{ email: "", password: "" }]);
+    setItLmId("");
+    setItLmPassword("");
+    setItNotes("");
+
+    // Notify done
+    alert("Employee created. IT department notified.");
   };
 
   // Handle employee status toggle
@@ -2070,20 +2133,125 @@ Generated on: ${new Date().toLocaleString()}
                       </div>
                     </div>
 
-                    <div className="flex justify-end pt-6">
-                      <Button
-                        type="submit"
-                        disabled={isLoading}
-                        className="bg-blue-500 hover:bg-blue-600 text-white px-8"
-                      >
-                        {isLoading ? "Adding Employee..." : "Add Employee"}
-                      </Button>
+                  {/* IT Credentials (optional) */}
+                  <div className="space-y-6 mt-8">
+                    <div className="flex items-center space-x-2 border-b border-slate-700 pb-2">
+                      <ServerCog className="h-5 w-5 text-blue-400" />
+                      <h3 className="text-lg font-semibold text-white">Create IT Credentials (optional)</h3>
                     </div>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-slate-300">System ID</Label>
+                        <Input
+                          value={itSystemId}
+                          onChange={(e) => setItSystemId(e.target.value)}
+                          className="bg-slate-800/50 border-slate-700 text-white"
+                          placeholder="e.g. PC-001"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-slate-300">Provider ID</Label>
+                        <Input
+                          value={itProviderId}
+                          onChange={(e) => setItProviderId(e.target.value)}
+                          className="bg-slate-800/50 border-slate-700 text-white"
+                          placeholder="Vitel/Vonage ID"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-slate-300">LM Player ID</Label>
+                        <Input
+                          value={itLmId}
+                          onChange={(e) => setItLmId(e.target.value)}
+                          className="bg-slate-800/50 border-slate-700 text-white"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-slate-300">LM Player Password</Label>
+                        <Input
+                          type="password"
+                          value={itLmPassword}
+                          onChange={(e) => setItLmPassword(e.target.value)}
+                          className="bg-slate-800/50 border-slate-700 text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-slate-300">Emails</Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="border-slate-600 text-slate-300"
+                          onClick={() => setItEmails((rows) => [...rows, { email: "", password: "" }])}
+                        >
+                          Add Email
+                        </Button>
+                      </div>
+                      <div className="space-y-2">
+                        {itEmails.map((row, idx) => (
+                          <div key={idx} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
+                            <Input
+                              placeholder="email@example.com"
+                              value={row.email}
+                              onChange={(e) =>
+                                setItEmails((r) => r.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))
+                              }
+                              className="bg-slate-800/50 border-slate-700 text-white"
+                            />
+                            <Input
+                              type="password"
+                              placeholder="password"
+                              value={row.password}
+                              onChange={(e) =>
+                                setItEmails((r) => r.map((x, i) => (i === idx ? { ...x, password: e.target.value } : x)))
+                              }
+                              className="bg-slate-800/50 border-slate-700 text-white"
+                            />
+                            <div className="flex justify-end">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="border-red-600 text-red-400"
+                                onClick={() => setItEmails((rows) => rows.filter((_, i) => i !== idx))}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Notes</Label>
+                      <Textarea
+                        value={itNotes}
+                        onChange={(e) => setItNotes(e.target.value)}
+                        className="bg-slate-800/50 border-slate-700 text-white"
+                        placeholder="Optional IT notes"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-6">
+                    <Button
+                      type="submit"
+                      disabled={isLoading}
+                      className="bg-blue-500 hover:bg-blue-600 text-white px-8"
+                    >
+                      {isLoading ? "Adding Employee..." : "Add Employee"}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
           {/* Employee Details Tab */}
           <TabsContent value="employee-details" className="space-y-6">
