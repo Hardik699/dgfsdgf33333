@@ -355,6 +355,55 @@ export default function MasterAdmin() {
     }
   };
 
+  const exportAllData = () => {
+    try {
+      const keys = [
+        "users",
+        "userCredentials",
+        "hrEmployees",
+        "departments",
+        "leaveRequests",
+        "attendanceRecords",
+        "systemAssets",
+        "pcLaptopAssets",
+        "itAccounts",
+        "salaryRecords",
+        "pendingITNotifications",
+        "isAuthenticated",
+        "userRole",
+        "currentUser",
+      ];
+      const payload: Record<string, unknown> = {};
+      for (const k of keys) {
+        const v = localStorage.getItem(k);
+        if (v !== null) {
+          if (k === "isAuthenticated") payload[k] = v === "true";
+          else if (k === "userRole" || k === "currentUser") payload[k] = v;
+          else {
+            try {
+              payload[k] = JSON.parse(v);
+            } catch {
+              payload[k] = v;
+            }
+          }
+        }
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `master-data-${new Date().toISOString().split("T")[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert("Failed to export data");
+    }
+  };
+
   const exportExcel = () => {
     try {
       const wb = XLSX.utils.book_new();
