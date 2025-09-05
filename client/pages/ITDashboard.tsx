@@ -113,7 +113,12 @@ export default function ITDashboard() {
   const [previewFull, setPreviewFull] = useState(false);
 
   // Create IT record (inline) state
-  type NewEmailRow = { provider: "CUSTOM"; providerCustom?: string; email: string; password: string };
+  type NewEmailRow = {
+    provider: "CUSTOM";
+    providerCustom?: string;
+    email: string;
+    password: string;
+  };
   const [newEmpId, setNewEmpId] = useState("");
   const [newDepartment, setNewDepartment] = useState("");
   const [newTableNumber, setNewTableNumber] = useState("");
@@ -134,7 +139,9 @@ export default function ITDashboard() {
     const pcRaw = localStorage.getItem("pcLaptopAssets");
     const itRaw = localStorage.getItem("itAccounts");
     const pcIds = pcRaw ? (JSON.parse(pcRaw) as any[]).map((x) => x.id) : [];
-    const used = itRaw ? (JSON.parse(itRaw) as any[]).map((x: any) => x.systemId) : [];
+    const used = itRaw
+      ? (JSON.parse(itRaw) as any[]).map((x: any) => x.systemId)
+      : [];
     setAvailableSystemIds(pcIds.filter((id: string) => !used.includes(id)));
   }, [records]);
 
@@ -148,7 +155,11 @@ export default function ITDashboard() {
           ? a.category === "vonage"
           : a.category === "vitel" || a.category === "vitel-global",
       )
-      .map((a) => (newProvider === "vonage" ? a.vonageExtCode || a.vonageNumber || a.id : a.id))
+      .map((a) =>
+        newProvider === "vonage"
+          ? a.vonageExtCode || a.vonageNumber || a.id
+          : a.id,
+      )
       .filter((x: any) => typeof x === "string" && x.trim());
     setNewProviderIds(ids);
     if (!ids.includes(newProviderId)) setNewProviderId("");
@@ -206,7 +217,11 @@ export default function ITDashboard() {
       department: newDepartment || emp.department,
       emails: cleanEmails,
       vitelGlobal: { id: newProviderId.trim(), provider: newProvider },
-      lmPlayer: { id: newLmId.trim(), password: newLmPassword.trim(), license: "standard" },
+      lmPlayer: {
+        id: newLmId.trim(),
+        password: newLmPassword.trim(),
+        license: "standard",
+      },
       notes: newNotes.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
@@ -214,8 +229,12 @@ export default function ITDashboard() {
     setRecords(next);
     localStorage.setItem("itAccounts", JSON.stringify(next));
     // mark pending notification processed
-    const allNotifications = JSON.parse(localStorage.getItem("pendingITNotifications") || "[]");
-    const updated = allNotifications.map((n: any) => (n.employeeId === emp.id ? { ...n, processed: true } : n));
+    const allNotifications = JSON.parse(
+      localStorage.getItem("pendingITNotifications") || "[]",
+    );
+    const updated = allNotifications.map((n: any) =>
+      n.employeeId === emp.id ? { ...n, processed: true } : n,
+    );
     localStorage.setItem("pendingITNotifications", JSON.stringify(updated));
 
     // update available system IDs
@@ -233,7 +252,9 @@ export default function ITDashboard() {
     setNewProviderId("");
     setNewLmId("");
     setNewLmPassword("");
-    setNewEmails([{ provider: "CUSTOM", providerCustom: "", email: "", password: "" }]);
+    setNewEmails([
+      { provider: "CUSTOM", providerCustom: "", email: "", password: "" },
+    ]);
     setShowPw(false);
     setNewNotes("");
     alert("IT record created");
@@ -347,13 +368,23 @@ export default function ITDashboard() {
             </DropdownMenu>
             <Sheet>
               <SheetTrigger asChild>
-                <Button className="bg-blue-500 hover:bg-blue-600 text-white">Add IT Data</Button>
+                <Button className="bg-blue-500 hover:bg-blue-600 text-white">
+                  Add IT Data
+                </Button>
               </SheetTrigger>
-              <SheetContent side="top" className="bg-slate-900 border-slate-700 text-white inset-0 w-full h-full overflow-y-auto">
+              <SheetContent
+                side="top"
+                className="bg-slate-900 border-slate-700 text-white inset-0 w-full h-full overflow-y-auto"
+              >
                 <SheetHeader>
-                  <SheetTitle className="text-white">Create IT Record</SheetTitle>
+                  <SheetTitle className="text-white">
+                    Create IT Record
+                  </SheetTitle>
                 </SheetHeader>
-                <form onSubmit={handleCreateIT} className="mt-4 space-y-6 text-sm">
+                <form
+                  onSubmit={handleCreateIT}
+                  className="mt-4 space-y-6 text-sm"
+                >
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label className="text-slate-300">Employee Name</Label>
@@ -363,23 +394,38 @@ export default function ITDashboard() {
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
                           {employees.map((e) => (
-                            <SelectItem key={e.id} value={e.id}>{e.fullName}</SelectItem>
+                            <SelectItem key={e.id} value={e.id}>
+                              {e.fullName}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">System ID</Label>
-                      <Select value={newSystemId} onValueChange={setNewSystemId}>
+                      <Select
+                        value={newSystemId}
+                        onValueChange={setNewSystemId}
+                      >
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
-                          <SelectValue placeholder={availableSystemIds.length ? "Select available" : "No PC/Laptop IDs available"} />
+                          <SelectValue
+                            placeholder={
+                              availableSystemIds.length
+                                ? "Select available"
+                                : "No PC/Laptop IDs available"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
                           {availableSystemIds.length === 0 ? (
-                            <div className="px-3 py-2 text-slate-400">No PC/Laptop IDs available</div>
+                            <div className="px-3 py-2 text-slate-400">
+                              No PC/Laptop IDs available
+                            </div>
                           ) : (
                             availableSystemIds.map((id) => (
-                              <SelectItem key={id} value={id}>{id}</SelectItem>
+                              <SelectItem key={id} value={id}>
+                                {id}
+                              </SelectItem>
                             ))
                           )}
                         </SelectContent>
@@ -387,26 +433,38 @@ export default function ITDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">Department</Label>
-                      <Select value={newDepartment} onValueChange={setNewDepartment}>
+                      <Select
+                        value={newDepartment}
+                        onValueChange={setNewDepartment}
+                      >
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
                           <SelectValue placeholder="Select department" />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
                           {departments.map((d) => (
-                            <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
+                            <SelectItem key={d.id} value={d.name}>
+                              {d.name}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">Table Number</Label>
-                      <Select value={newTableNumber} onValueChange={setNewTableNumber}>
+                      <Select
+                        value={newTableNumber}
+                        onValueChange={setNewTableNumber}
+                      >
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
                           <SelectValue placeholder="Select table (1-32)" />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
-                          {Array.from({ length: 32 }, (_, i) => String(i + 1)).map((n) => (
-                            <SelectItem key={n} value={n}>{n}</SelectItem>
+                          {Array.from({ length: 32 }, (_, i) =>
+                            String(i + 1),
+                          ).map((n) => (
+                            <SelectItem key={n} value={n}>
+                              {n}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -415,21 +473,53 @@ export default function ITDashboard() {
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <Label className="text-slate-300">Emails and Passwords</Label>
+                      <Label className="text-slate-300">
+                        Emails and Passwords
+                      </Label>
                       <div className="flex items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setShowPw((v) => !v)}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="border-slate-600 text-slate-300"
+                          onClick={() => setShowPw((v) => !v)}
+                        >
                           {showPw ? "Hide Passwords" : "Show Passwords"}
                         </Button>
-                        <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setNewEmails((r) => [...r, { provider: "CUSTOM", providerCustom: "", email: "", password: "" }])}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="border-slate-600 text-slate-300"
+                          onClick={() =>
+                            setNewEmails((r) => [
+                              ...r,
+                              {
+                                provider: "CUSTOM",
+                                providerCustom: "",
+                                email: "",
+                                password: "",
+                              },
+                            ])
+                          }
+                        >
                           <Plus className="h-4 w-4 mr-2" /> Add Email
                         </Button>
                       </div>
                     </div>
                     <div className="space-y-2">
                       {newEmails.map((row, idx) => (
-                        <div key={idx} className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
+                        <div
+                          key={idx}
+                          className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center"
+                        >
                           <div className="space-y-2">
-                            <Select value={row.provider} onValueChange={() => { /* only CUSTOM supported */ }}>
+                            <Select
+                              value={row.provider}
+                              onValueChange={() => {
+                                /* only CUSTOM supported */
+                              }}
+                            >
                               <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
                                 <SelectValue> CUSTOM </SelectValue>
                               </SelectTrigger>
@@ -437,12 +527,62 @@ export default function ITDashboard() {
                                 <SelectItem value="CUSTOM">CUSTOM</SelectItem>
                               </SelectContent>
                             </Select>
-                            <Input placeholder="Custom provider" value={row.providerCustom || ""} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, providerCustom: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                            <Input
+                              placeholder="Custom provider"
+                              value={row.providerCustom || ""}
+                              onChange={(e) =>
+                                setNewEmails((r) =>
+                                  r.map((x, i) =>
+                                    i === idx
+                                      ? { ...x, providerCustom: e.target.value }
+                                      : x,
+                                  ),
+                                )
+                              }
+                              className="bg-slate-800/50 border-slate-700 text-white"
+                            />
                           </div>
-                          <Input placeholder="email@example.com" value={row.email} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
-                          <Input type={showPw ? "text" : "password"} placeholder="password" value={row.password} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, password: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          <Input
+                            placeholder="email@example.com"
+                            value={row.email}
+                            onChange={(e) =>
+                              setNewEmails((r) =>
+                                r.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, email: e.target.value }
+                                    : x,
+                                ),
+                              )
+                            }
+                            className="bg-slate-800/50 border-slate-700 text-white"
+                          />
+                          <Input
+                            type={showPw ? "text" : "password"}
+                            placeholder="password"
+                            value={row.password}
+                            onChange={(e) =>
+                              setNewEmails((r) =>
+                                r.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, password: e.target.value }
+                                    : x,
+                                ),
+                              )
+                            }
+                            className="bg-slate-800/50 border-slate-700 text-white"
+                          />
                           <div className="flex justify-end">
-                            <Button type="button" variant="outline" size="sm" className="border-red-600 text-red-400" onClick={() => setNewEmails((rows) => rows.filter((_, i) => i !== idx))}>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="border-red-600 text-red-400"
+                              onClick={() =>
+                                setNewEmails((rows) =>
+                                  rows.filter((_, i) => i !== idx),
+                                )
+                              }
+                            >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
@@ -454,7 +594,10 @@ export default function ITDashboard() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label className="text-slate-300">Provider</Label>
-                      <Select value={newProvider} onValueChange={(v) => setNewProvider(v as any)}>
+                      <Select
+                        value={newProvider}
+                        onValueChange={(v) => setNewProvider(v as any)}
+                      >
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
                           <SelectValue />
                         </SelectTrigger>
@@ -465,17 +608,34 @@ export default function ITDashboard() {
                       </Select>
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <Label className="text-slate-300">{newProvider === "vonage" ? "Vonage ID" : "Vitel Global ID"}</Label>
-                      <Select value={newProviderId} onValueChange={setNewProviderId}>
+                      <Label className="text-slate-300">
+                        {newProvider === "vonage"
+                          ? "Vonage ID"
+                          : "Vitel Global ID"}
+                      </Label>
+                      <Select
+                        value={newProviderId}
+                        onValueChange={setNewProviderId}
+                      >
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
-                          <SelectValue placeholder={newProviderIds.length ? "Select ID" : "No IDs found in System Info"} />
+                          <SelectValue
+                            placeholder={
+                              newProviderIds.length
+                                ? "Select ID"
+                                : "No IDs found in System Info"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
                           {newProviderIds.length === 0 ? (
-                            <div className="px-3 py-2 text-slate-400">No IDs found in System Info</div>
+                            <div className="px-3 py-2 text-slate-400">
+                              No IDs found in System Info
+                            </div>
                           ) : (
                             newProviderIds.map((id) => (
-                              <SelectItem key={id} value={id}>{id}</SelectItem>
+                              <SelectItem key={id} value={id}>
+                                {id}
+                              </SelectItem>
                             ))
                           )}
                         </SelectContent>
@@ -483,21 +643,42 @@ export default function ITDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">LM Player ID</Label>
-                      <Input value={newLmId} onChange={(e) => setNewLmId(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                      <Input
+                        value={newLmId}
+                        onChange={(e) => setNewLmId(e.target.value)}
+                        className="bg-slate-800/50 border-slate-700 text-white"
+                      />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-slate-300">LM Player Password</Label>
-                      <Input type={showPw ? "text" : "password"} value={newLmPassword} onChange={(e) => setNewLmPassword(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                      <Label className="text-slate-300">
+                        LM Player Password
+                      </Label>
+                      <Input
+                        type={showPw ? "text" : "password"}
+                        value={newLmPassword}
+                        onChange={(e) => setNewLmPassword(e.target.value)}
+                        className="bg-slate-800/50 border-slate-700 text-white"
+                      />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label className="text-slate-300">Notes</Label>
-                    <Textarea value={newNotes} onChange={(e) => setNewNotes(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" placeholder="Optional notes" />
+                    <Textarea
+                      value={newNotes}
+                      onChange={(e) => setNewNotes(e.target.value)}
+                      className="bg-slate-800/50 border-slate-700 text-white"
+                      placeholder="Optional notes"
+                    />
                   </div>
 
                   <div className="flex justify-end pt-2">
-                    <Button type="submit" className="bg-blue-500 hover:bg-blue-600 text-white">Save</Button>
+                    <Button
+                      type="submit"
+                      className="bg-blue-500 hover:bg-blue-600 text-white"
+                    >
+                      Save
+                    </Button>
                   </div>
                 </form>
               </SheetContent>
