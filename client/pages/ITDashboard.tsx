@@ -129,15 +129,8 @@ export default function ITDashboard() {
     }
   }, []);
 
-  const handleProcessEmployee = (notification: PendingITNotification) => {
-    // Do NOT mark processed here. Keep notification until IT record is created.
-    const urlParams = new URLSearchParams({
-      employeeId: notification.employeeId,
-      employeeName: notification.employeeName,
-      department: notification.department,
-      tableNumber: notification.tableNumber,
-    });
-    window.location.href = `/it?${urlParams.toString()}`;
+  const handleProcessEmployee = (_notification: PendingITNotification) => {
+    alert("IT has been notified. Credential form is disabled in this build.");
   };
 
   const stats = useMemo(() => {
@@ -215,8 +208,7 @@ export default function ITDashboard() {
                     {pendingNotifications.map((notification) => (
                       <DropdownMenuItem
                         key={notification.id}
-                        className="focus:bg-slate-700 cursor-pointer p-3"
-                        onClick={() => handleProcessEmployee(notification)}
+                        className="focus:bg-slate-700 cursor-default p-3"
                       >
                         <div className="flex flex-col gap-1 w-full">
                           <div className="flex items-center justify-between">
@@ -240,17 +232,6 @@ export default function ITDashboard() {
                               notification.createdAt,
                             ).toLocaleDateString()}
                           </div>
-                          <Button
-                            size="sm"
-                            className="bg-blue-500 hover:bg-blue-600 text-white mt-2 w-full"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleProcessEmployee(notification);
-                            }}
-                          >
-                            <Settings className="h-3 w-3 mr-1" />
-                            Process IT Setup
-                          </Button>
                         </div>
                       </DropdownMenuItem>
                     ))}
