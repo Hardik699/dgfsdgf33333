@@ -870,7 +870,6 @@ export default function ITDashboard() {
                 </TableBody>
               </Table>
             </div>
-
           </CardContent>
         </Card>
       </main>
