@@ -39,8 +39,6 @@ import {
   ServerCog,
   User,
   Building2,
-  Plus,
-  ArrowRight,
   Monitor,
   Shield,
   Wifi,
@@ -260,12 +258,6 @@ export default function ITDashboard() {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              onClick={() => (window.location.href = "/it")}
-              className="bg-blue-500 hover:bg-blue-600 text-white"
-            >
-              Add Credentials <Plus className="h-4 w-4 ml-2" />
-            </Button>
           </div>
         </header>
 
@@ -879,14 +871,6 @@ export default function ITDashboard() {
               </Table>
             </div>
 
-            <div className="flex justify-end">
-              <Button
-                onClick={() => (window.location.href = "/it")}
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                Go to IT Form <ArrowRight className="h-4 w-4 ml-2" />
-              </Button>
-            </div>
           </CardContent>
         </Card>
       </main>
