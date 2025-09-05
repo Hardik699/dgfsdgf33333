@@ -609,10 +609,8 @@ export default function HRDashboard() {
     setDocumentPreviews({});
     setIsLoading(false);
 
-    // Redirect to IT form with pre-filled employee data
-    navigate(
-      `/it?employeeId=${employee.id}&department=${encodeURIComponent(employee.department)}&tableNumber=${encodeURIComponent(employee.tableNumber)}`,
-    );
+    // Notify done (no inline IT data stored)
+    alert("Employee created. IT department notified.");
   };
 
   // Handle employee status toggle

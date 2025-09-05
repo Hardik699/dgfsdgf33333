@@ -13,7 +13,6 @@ import HRDashboard from "./pages/HRDashboard";
 import NotFound from "./pages/NotFound";
 import Salary from "./pages/Salary";
 import Dashboard from "./pages/Dashboard";
-import IT from "./pages/IT";
 import ITDashboard from "./pages/ITDashboard";
 import SystemInfo from "./pages/SystemInfo";
 import SystemInfoDetail from "./pages/SystemInfoDetail";
@@ -37,7 +36,6 @@ const App = () => (
           <Route path="/salary" element={<Salary />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/deshbord" element={<Dashboard />} />
-          <Route path="/it" element={<IT />} />
           <Route path="/it-dashboard" element={<ITDashboard />} />
           <Route path="/it-deshbord" element={<ITDashboard />} />
           <Route path="/system-info" element={<SystemInfo />} />

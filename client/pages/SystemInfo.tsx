@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { loadDemoData } from "@/lib/createDemoData";
 import { STORAGE_KEY } from "@/lib/systemAssets";
 import { useState, useEffect } from "react";
 import {
@@ -16,7 +15,6 @@ import {
   Camera,
   Monitor,
   Phone,
-  Database,
 } from "lucide-react";
 
 const items = [
@@ -109,18 +107,6 @@ export default function SystemInfo() {
     setAssetCount(assets.length);
   }, []);
 
-  const handleLoadDemo = () => {
-    const newAssets = loadDemoData();
-    if (newAssets.length > 0) {
-      setAssetCount((prev) => prev + newAssets.length);
-      alert(
-        `Loaded ${newAssets.length} demo system assets including mouse, keyboard, and other components!`,
-      );
-    } else {
-      alert("Demo data already exists in the system.");
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-deep-900 via-blue-deep-800 to-slate-900">
       <AppNav />
@@ -131,13 +117,6 @@ export default function SystemInfo() {
             <p className="text-slate-400">Hardware categories</p>
           </div>
           <div className="flex items-center gap-3">
-            <Button
-              onClick={handleLoadDemo}
-              className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
-            >
-              <Database className="h-4 w-4" />
-              Load Demo Data
-            </Button>
             {assetCount > 0 && (
               <Button
                 onClick={() => navigate("/demo-data")}
