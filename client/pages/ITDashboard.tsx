@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { STORAGE_KEY } from "@/lib/systemAssets";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
@@ -53,6 +54,8 @@ import {
   Settings,
   Eye,
   Pencil,
+  Plus,
+  Trash2,
 } from "lucide-react";
 
 interface ITRecord {
@@ -110,15 +113,20 @@ export default function ITDashboard() {
   const [previewFull, setPreviewFull] = useState(false);
 
   // Create IT record (inline) state
+  type NewEmailRow = { provider: "CUSTOM"; providerCustom?: string; email: string; password: string };
   const [newEmpId, setNewEmpId] = useState("");
+  const [newDepartment, setNewDepartment] = useState("");
+  const [newTableNumber, setNewTableNumber] = useState("");
   const [newSystemId, setNewSystemId] = useState("");
   const [newProvider, setNewProvider] = useState<"vitel" | "vonage">("vitel");
   const [newProviderId, setNewProviderId] = useState("");
+  const [newProviderIds, setNewProviderIds] = useState<string[]>([]);
   const [newLmId, setNewLmId] = useState("");
   const [newLmPassword, setNewLmPassword] = useState("");
-  const [newEmails, setNewEmails] = useState<{ email: string; password: string }[]>([
-    { email: "", password: "" },
+  const [newEmails, setNewEmails] = useState<NewEmailRow[]>([
+    { provider: "CUSTOM", providerCustom: "", email: "", password: "" },
   ]);
+  const [showPw, setShowPw] = useState(false);
   const [newNotes, setNewNotes] = useState("");
   const [availableSystemIds, setAvailableSystemIds] = useState<string[]>([]);
 
@@ -129,6 +137,31 @@ export default function ITDashboard() {
     const used = itRaw ? (JSON.parse(itRaw) as any[]).map((x: any) => x.systemId) : [];
     setAvailableSystemIds(pcIds.filter((id: string) => !used.includes(id)));
   }, [records]);
+
+  // load provider IDs from system assets depending on provider
+  useEffect(() => {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const assets = raw ? (JSON.parse(raw) as any[]) : [];
+    let ids = assets
+      .filter((a) =>
+        newProvider === "vonage"
+          ? a.category === "vonage"
+          : a.category === "vitel" || a.category === "vitel-global",
+      )
+      .map((a) => (newProvider === "vonage" ? a.vonageExtCode || a.vonageNumber || a.id : a.id))
+      .filter((x: any) => typeof x === "string" && x.trim());
+    setNewProviderIds(ids);
+    if (!ids.includes(newProviderId)) setNewProviderId("");
+  }, [newProvider]);
+
+  // when employee selected, prefill department and table
+  useEffect(() => {
+    const emp = employees.find((e) => e.id === newEmpId) || null;
+    if (emp) {
+      setNewDepartment(emp.department || "");
+      setNewTableNumber(String(emp.tableNumber || ""));
+    }
+  }, [newEmpId, employees]);
   const requirePreviewPasscode = () => {
     const code = prompt("Enter passcode to show passwords");
     if (code === "1111") setPreviewSecrets(true);
@@ -164,20 +197,20 @@ export default function ITDashboard() {
       return;
     }
     const cleanEmails = newEmails.filter((r) => r.email.trim());
-    const rec: ITRecord = {
+    const rec: any = {
       id: `${Date.now()}`,
       employeeId: emp.id,
       employeeName: emp.fullName,
       systemId: newSystemId,
-      tableNumber: emp.tableNumber,
-      department: emp.department,
+      tableNumber: newTableNumber || emp.tableNumber,
+      department: newDepartment || emp.department,
       emails: cleanEmails,
       vitelGlobal: { id: newProviderId.trim(), provider: newProvider },
       lmPlayer: { id: newLmId.trim(), password: newLmPassword.trim(), license: "standard" },
       notes: newNotes.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
-    const next = [rec, ...records];
+    const next = [rec as ITRecord, ...records];
     setRecords(next);
     localStorage.setItem("itAccounts", JSON.stringify(next));
     // mark pending notification processed
@@ -185,14 +218,23 @@ export default function ITDashboard() {
     const updated = allNotifications.map((n: any) => (n.employeeId === emp.id ? { ...n, processed: true } : n));
     localStorage.setItem("pendingITNotifications", JSON.stringify(updated));
 
+    // update available system IDs
+    const pcRaw = localStorage.getItem("pcLaptopAssets");
+    const pcIds = pcRaw ? (JSON.parse(pcRaw) as any[]).map((x) => x.id) : [];
+    const used = next.map((x) => x.systemId);
+    setAvailableSystemIds(pcIds.filter((id: string) => !used.includes(id)));
+
     // reset
     setNewEmpId("");
+    setNewDepartment("");
+    setNewTableNumber("");
     setNewSystemId("");
     setNewProvider("vitel");
     setNewProviderId("");
     setNewLmId("");
     setNewLmPassword("");
-    setNewEmails([{ email: "", password: "" }]);
+    setNewEmails([{ provider: "CUSTOM", providerCustom: "", email: "", password: "" }]);
+    setShowPw(false);
     setNewNotes("");
     alert("IT record created");
   };
@@ -307,14 +349,14 @@ export default function ITDashboard() {
               <SheetTrigger asChild>
                 <Button className="bg-blue-500 hover:bg-blue-600 text-white">Add IT Data</Button>
               </SheetTrigger>
-              <SheetContent side="right" className="bg-slate-900 border-slate-700 text-white w-screen max-w-[720px] h-screen overflow-y-auto">
+              <SheetContent side="right" className="bg-slate-900 border-slate-700 text-white w-screen max-w-none h-screen overflow-y-auto">
                 <SheetHeader>
                   <SheetTitle className="text-white">Create IT Record</SheetTitle>
                 </SheetHeader>
-                <form onSubmit={handleCreateIT} className="mt-4 space-y-4 text-sm">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <form onSubmit={handleCreateIT} className="mt-4 space-y-6 text-sm">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-slate-300">Employee</Label>
+                      <Label className="text-slate-300">Employee Name</Label>
                       <Select value={newEmpId} onValueChange={setNewEmpId}>
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
                           <SelectValue placeholder="Select employee" />
@@ -330,11 +372,11 @@ export default function ITDashboard() {
                       <Label className="text-slate-300">System ID</Label>
                       <Select value={newSystemId} onValueChange={setNewSystemId}>
                         <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
-                          <SelectValue placeholder={availableSystemIds.length ? "Select available" : "No IDs available"} />
+                          <SelectValue placeholder={availableSystemIds.length ? "Select available" : "No PC/Laptop IDs available"} />
                         </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
                           {availableSystemIds.length === 0 ? (
-                            <div className="px-3 py-2 text-slate-400">No available PC/Laptop IDs</div>
+                            <div className="px-3 py-2 text-slate-400">No PC/Laptop IDs available</div>
                           ) : (
                             availableSystemIds.map((id) => (
                               <SelectItem key={id} value={id}>{id}</SelectItem>
@@ -343,6 +385,73 @@ export default function ITDashboard() {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Department</Label>
+                      <Select value={newDepartment} onValueChange={setNewDepartment}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
+                          {departments.map((d) => (
+                            <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Table Number</Label>
+                      <Select value={newTableNumber} onValueChange={setNewTableNumber}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue placeholder="Select table (1-32)" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
+                          {Array.from({ length: 32 }, (_, i) => String(i + 1)).map((n) => (
+                            <SelectItem key={n} value={n}>{n}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-slate-300">Emails and Passwords</Label>
+                      <div className="flex items-center gap-2">
+                        <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setShowPw((v) => !v)}>
+                          {showPw ? "Hide Passwords" : "Show Passwords"}
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setNewEmails((r) => [...r, { provider: "CUSTOM", providerCustom: "", email: "", password: "" }])}>
+                          <Plus className="h-4 w-4 mr-2" /> Add Email
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {newEmails.map((row, idx) => (
+                        <div key={idx} className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
+                          <div className="space-y-2">
+                            <Select value={row.provider} onValueChange={() => { /* only CUSTOM supported */ }}>
+                              <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                                <SelectValue> CUSTOM </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent className="bg-slate-800 border-slate-700 text-white">
+                                <SelectItem value="CUSTOM">CUSTOM</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <Input placeholder="Custom provider" value={row.providerCustom || ""} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, providerCustom: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          </div>
+                          <Input placeholder="email@example.com" value={row.email} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          <Input type={showPw ? "text" : "password"} placeholder="password" value={row.password} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, password: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          <div className="flex justify-end">
+                            <Button type="button" variant="outline" size="sm" className="border-red-600 text-red-400" onClick={() => setNewEmails((rows) => rows.filter((_, i) => i !== idx))}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label className="text-slate-300">Provider</Label>
                       <Select value={newProvider} onValueChange={(v) => setNewProvider(v as any)}>
@@ -355,9 +464,22 @@ export default function ITDashboard() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-slate-300">Provider ID</Label>
-                      <Input value={newProviderId} onChange={(e) => setNewProviderId(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                    <div className="space-y-2 md:col-span-2">
+                      <Label className="text-slate-300">{newProvider === "vonage" ? "Vonage ID" : "Vitel Global ID"}</Label>
+                      <Select value={newProviderId} onValueChange={setNewProviderId}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue placeholder={newProviderIds.length ? "Select ID" : "No IDs found in System Info"} />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
+                          {newProviderIds.length === 0 ? (
+                            <div className="px-3 py-2 text-slate-400">No IDs found in System Info</div>
+                          ) : (
+                            newProviderIds.map((id) => (
+                              <SelectItem key={id} value={id}>{id}</SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">LM Player ID</Label>
@@ -365,31 +487,13 @@ export default function ITDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">LM Player Password</Label>
-                      <Input type="password" value={newLmPassword} onChange={(e) => setNewLmPassword(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-slate-300">Emails</Label>
-                      <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setNewEmails((r) => [...r, { email: "", password: "" }])}>Add Email</Button>
-                    </div>
-                    <div className="space-y-2">
-                      {newEmails.map((row, idx) => (
-                        <div key={idx} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
-                          <Input placeholder="email@example.com" value={row.email} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
-                          <Input type="password" placeholder="password" value={row.password} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, password: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
-                          <div className="flex justify-end">
-                            <Button type="button" variant="outline" size="sm" className="border-red-600 text-red-400" onClick={() => setNewEmails((rows) => rows.filter((_, i) => i !== idx))}>Remove</Button>
-                          </div>
-                        </div>
-                      ))}
+                      <Input type={showPw ? "text" : "password"} value={newLmPassword} onChange={(e) => setNewLmPassword(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label className="text-slate-300">Notes</Label>
-                    <Textarea value={newNotes} onChange={(e) => setNewNotes(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                    <Textarea value={newNotes} onChange={(e) => setNewNotes(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" placeholder="Optional notes" />
                   </div>
 
                   <div className="flex justify-end pt-2">
