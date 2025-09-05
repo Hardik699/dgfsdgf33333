@@ -20,6 +20,8 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
@@ -106,6 +108,27 @@ export default function ITDashboard() {
   >([]);
   const [previewSecrets, setPreviewSecrets] = useState(false);
   const [previewFull, setPreviewFull] = useState(false);
+
+  // Create IT record (inline) state
+  const [newEmpId, setNewEmpId] = useState("");
+  const [newSystemId, setNewSystemId] = useState("");
+  const [newProvider, setNewProvider] = useState<"vitel" | "vonage">("vitel");
+  const [newProviderId, setNewProviderId] = useState("");
+  const [newLmId, setNewLmId] = useState("");
+  const [newLmPassword, setNewLmPassword] = useState("");
+  const [newEmails, setNewEmails] = useState<{ email: string; password: string }[]>([
+    { email: "", password: "" },
+  ]);
+  const [newNotes, setNewNotes] = useState("");
+  const [availableSystemIds, setAvailableSystemIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const pcRaw = localStorage.getItem("pcLaptopAssets");
+    const itRaw = localStorage.getItem("itAccounts");
+    const pcIds = pcRaw ? (JSON.parse(pcRaw) as any[]).map((x) => x.id) : [];
+    const used = itRaw ? (JSON.parse(itRaw) as any[]).map((x: any) => x.systemId) : [];
+    setAvailableSystemIds(pcIds.filter((id: string) => !used.includes(id)));
+  }, [records]);
   const requirePreviewPasscode = () => {
     const code = prompt("Enter passcode to show passwords");
     if (code === "1111") setPreviewSecrets(true);
@@ -131,6 +154,47 @@ export default function ITDashboard() {
 
   const handleProcessEmployee = (_notification: PendingITNotification) => {
     alert("IT has been notified. Credential form is disabled in this build.");
+  };
+
+  const handleCreateIT = (e: React.FormEvent) => {
+    e.preventDefault();
+    const emp = employees.find((x) => x.id === newEmpId) || null;
+    if (!emp || !newSystemId) {
+      alert("Select employee and system ID");
+      return;
+    }
+    const cleanEmails = newEmails.filter((r) => r.email.trim());
+    const rec: ITRecord = {
+      id: `${Date.now()}`,
+      employeeId: emp.id,
+      employeeName: emp.fullName,
+      systemId: newSystemId,
+      tableNumber: emp.tableNumber,
+      department: emp.department,
+      emails: cleanEmails,
+      vitelGlobal: { id: newProviderId.trim(), provider: newProvider },
+      lmPlayer: { id: newLmId.trim(), password: newLmPassword.trim(), license: "standard" },
+      notes: newNotes.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [rec, ...records];
+    setRecords(next);
+    localStorage.setItem("itAccounts", JSON.stringify(next));
+    // mark pending notification processed
+    const allNotifications = JSON.parse(localStorage.getItem("pendingITNotifications") || "[]");
+    const updated = allNotifications.map((n: any) => (n.employeeId === emp.id ? { ...n, processed: true } : n));
+    localStorage.setItem("pendingITNotifications", JSON.stringify(updated));
+
+    // reset
+    setNewEmpId("");
+    setNewSystemId("");
+    setNewProvider("vitel");
+    setNewProviderId("");
+    setNewLmId("");
+    setNewLmPassword("");
+    setNewEmails([{ email: "", password: "" }]);
+    setNewNotes("");
+    alert("IT record created");
   };
 
   const stats = useMemo(() => {
@@ -239,6 +303,101 @@ export default function ITDashboard() {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button className="bg-blue-500 hover:bg-blue-600 text-white">Add IT Data</Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="bg-slate-900 border-slate-700 text-white w-screen max-w-[720px] h-screen overflow-y-auto">
+                <SheetHeader>
+                  <SheetTitle className="text-white">Create IT Record</SheetTitle>
+                </SheetHeader>
+                <form onSubmit={handleCreateIT} className="mt-4 space-y-4 text-sm">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Employee</Label>
+                      <Select value={newEmpId} onValueChange={setNewEmpId}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue placeholder="Select employee" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
+                          {employees.map((e) => (
+                            <SelectItem key={e.id} value={e.id}>{e.fullName}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">System ID</Label>
+                      <Select value={newSystemId} onValueChange={setNewSystemId}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue placeholder={availableSystemIds.length ? "Select available" : "No IDs available"} />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white max-h-64">
+                          {availableSystemIds.length === 0 ? (
+                            <div className="px-3 py-2 text-slate-400">No available PC/Laptop IDs</div>
+                          ) : (
+                            availableSystemIds.map((id) => (
+                              <SelectItem key={id} value={id}>{id}</SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Provider</Label>
+                      <Select value={newProvider} onValueChange={(v) => setNewProvider(v as any)}>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-800 border-slate-700 text-white">
+                          <SelectItem value="vitel">Vitel Global</SelectItem>
+                          <SelectItem value="vonage">Vonage</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Provider ID</Label>
+                      <Input value={newProviderId} onChange={(e) => setNewProviderId(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">LM Player ID</Label>
+                      <Input value={newLmId} onChange={(e) => setNewLmId(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">LM Player Password</Label>
+                      <Input type="password" value={newLmPassword} onChange={(e) => setNewLmPassword(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-slate-300">Emails</Label>
+                      <Button type="button" variant="outline" size="sm" className="border-slate-600 text-slate-300" onClick={() => setNewEmails((r) => [...r, { email: "", password: "" }])}>Add Email</Button>
+                    </div>
+                    <div className="space-y-2">
+                      {newEmails.map((row, idx) => (
+                        <div key={idx} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
+                          <Input placeholder="email@example.com" value={row.email} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, email: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          <Input type="password" placeholder="password" value={row.password} onChange={(e) => setNewEmails((r) => r.map((x, i) => (i === idx ? { ...x, password: e.target.value } : x)))} className="bg-slate-800/50 border-slate-700 text-white" />
+                          <div className="flex justify-end">
+                            <Button type="button" variant="outline" size="sm" className="border-red-600 text-red-400" onClick={() => setNewEmails((rows) => rows.filter((_, i) => i !== idx))}>Remove</Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Notes</Label>
+                    <Textarea value={newNotes} onChange={(e) => setNewNotes(e.target.value)} className="bg-slate-800/50 border-slate-700 text-white" />
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <Button type="submit" className="bg-blue-500 hover:bg-blue-600 text-white">Save</Button>
+                  </div>
+                </form>
+              </SheetContent>
+            </Sheet>
           </div>
         </header>
 
